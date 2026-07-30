@@ -8,6 +8,40 @@ require Pod::Executable.execute_command('node', ['-p',
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
+# fmt 11.0.2 (pinned by React Native) uses FMT_STRING in format-inl.h, which
+# Xcode 26's clang rejects as a non-constant consteval call. Rewrite those call
+# sites to the runtime formatting API.
+def patch_fmt_xcode26_compatibility(installer)
+  format_inl = File.join(installer.sandbox.root, 'fmt', 'include', 'fmt', 'format-inl.h')
+  return unless File.exist?(format_inl)
+
+  replacements = {
+    'fmt::format_to(it, FMT_STRING("{}{}"), message, SEP);' =>
+      'fmt::format_to(it, fmt::runtime("{}{}"), message, SEP);',
+    'fmt::format_to(it, FMT_STRING("{}{}"), ERROR_STR, error_code);' =>
+      'fmt::format_to(it, fmt::runtime("{}{}"), ERROR_STR, error_code);',
+    'FMT_THROW(system_error(errno, FMT_STRING("cannot write to file")));' =>
+      'FMT_THROW(system_error(errno, fmt::runtime("cannot write to file")));',
+    'out = fmt::format_to(out, FMT_STRING("{:x}"), value);' =>
+      'out = fmt::format_to(out, fmt::runtime("{:x}"), value);',
+    'out = fmt::format_to(out, FMT_STRING("{:08x}"), value);' =>
+      'out = fmt::format_to(out, fmt::runtime("{:08x}"), value);',
+    'out = fmt::format_to(out, FMT_STRING("p{}"),' =>
+      'out = fmt::format_to(out, fmt::runtime("p{}"),',
+    'FMT_THROW(system_error(errno, FMT_STRING("getc failed")));' =>
+      'FMT_THROW(system_error(errno, fmt::runtime("getc failed")));',
+    'FMT_THROW(system_error(errno, FMT_STRING("ungetc failed")));' =>
+      'FMT_THROW(system_error(errno, fmt::runtime("ungetc failed")));'
+  }
+
+  original = File.read(format_inl)
+  patched = replacements.reduce(original) { |text, (from, to)| text.gsub(from, to) }
+  if patched != original
+    File.chmod(0644, format_inl)
+    File.write(format_inl, patched)
+  end
+end
+
 linkage = ENV['USE_FRAMEWORKS']
 if linkage != nil
   Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
@@ -30,5 +64,7 @@ target 'pet_simulator' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    patch_fmt_xcode26_compatibility(installer)
   end
 end
