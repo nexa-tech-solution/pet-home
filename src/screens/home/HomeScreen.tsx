@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
@@ -10,6 +10,7 @@ import {
 } from 'react-native-google-mobile-ads';
 import { useMediaPermissions } from '../../hooks/useMediaPermissions';
 import { useInterstitialAd } from '../../hooks/useInterstitialAd';
+import WebViewLoader from '../../components/WebViewLoader';
 
 const adUnitId = __DEV__
   ? TestIds.ADAPTIVE_BANNER
@@ -31,12 +32,26 @@ type AdRequest = {
   trigger?: string;
 };
 
+/**
+ * Backstop for the splash. A WebView that never finishes - captive wifi, a dead host - fires
+ * no load event at all, and a splash with no exit would be indistinguishable from a hang.
+ */
+const LOAD_TIMEOUT_MS = 15_000;
+
 const HomeScreen = () => {
   const insets = useSafeAreaInsets();
   const webViewRef = useRef<WebView>(null);
   const { show } = useInterstitialAd();
+  const [isLoading, setIsLoading] = useState(true);
+  const [progress, setProgress] = useState(0);
 
   useMediaPermissions();
+
+  useEffect(() => {
+    const timeout = setTimeout(() => setIsLoading(false), LOAD_TIMEOUT_MS);
+
+    return () => clearTimeout(timeout);
+  }, []);
 
   /**
    * Answers an ad request from the page. The page owns the daily cap, so it needs to know
@@ -92,9 +107,17 @@ const HomeScreen = () => {
           style={styles.container}
           originWhitelist={['*']}
           onMessage={handleMessage}
+          onLoadProgress={({ nativeEvent }) =>
+            setProgress(nativeEvent.progress)
+          }
+          // Only ever hides the splash, never re-shows it: onLoadEnd also fires for
+          // in-page navigations, and covering a running game would be worse than useless.
+          // Fires on failure too, so a broken load reveals the WebView's own error page.
+          onLoadEnd={() => setIsLoading(false)}
           // javaScriptEnabled
           // domStorageEnabled
         />
+        <WebViewLoader visible={isLoading} progress={progress} />
       </View>
       <View style={[styles.bannerArea]}>
         <BannerAd
