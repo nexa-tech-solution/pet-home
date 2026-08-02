@@ -1,6 +1,31 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Required by react-native-permissions to raise the camera prompt: a runtime
+         request can only target a permission declared here. NOTE the coupling with
+         RNCWebViewModuleImpl.needsCameraPermission() - while CAMERA is declared but
+         NOT granted, startPhotoPickerIntent drops the camera option from the upload
+         chooser. useMediaPermissions requests it on mount to keep that window shut;
+         if the user denies, capture stays unavailable until re-granted in Settings. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- Declaring CAMERA implicitly makes Google Play require a camera device;
+         this keeps the app installable on hardware without one. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <!-- Deliberately no READ_MEDIA_IMAGES/READ_EXTERNAL_STORAGE: gallery picking
+         goes through the SAF document picker, which grants per-file access. -->
+
+    <!-- Android 11+ package visibility: without this the capture/pick intents
+         fail to resolve and the file chooser never opens. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.GET_CONTENT" />
+        </intent>
+    </queries>
 
     <application
       android:enableOnBackInvokedCallback="false"

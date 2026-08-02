@@ -1,12 +1,25 @@
-# Resolve react_native_pods.rb with node to allow for hoisting
-require Pod::Executable.execute_command('node', ['-p',
-  'require.resolve(
-    "react-native/scripts/react_native_pods.rb",
-    {paths: [process.argv[1]]},
-  )', __dir__]).strip
+def node_require(script)
+  # Resolve script with node to allow for hoisting
+  require Pod::Executable.execute_command('node', ['-p',
+    "require.resolve(
+      '#{script}',
+      {paths: [process.argv[1]]},
+    )", __dir__]).strip
+end
+
+node_require('react-native/scripts/react_native_pods.rb')
+node_require('react-native-permissions/scripts/setup.rb')
 
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
+
+# Compile only the permission handlers the app actually asks for; anything not
+# listed is stripped from RNPermissions.podspec, which keeps unused usage-
+# description requirements out of the binary at App Store review.
+setup_permissions([
+  'Camera',
+  'PhotoLibrary',
+])
 
 # fmt 11.0.2 (pinned by React Native) uses FMT_STRING in format-inl.h, which
 # Xcode 26's clang rejects as a non-constant consteval call. Rewrite those call
