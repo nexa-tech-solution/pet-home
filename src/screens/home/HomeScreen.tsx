@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,7 +14,10 @@ import WebViewLoader from '../../components/WebViewLoader';
 
 const adUnitId = __DEV__
   ? TestIds.ADAPTIVE_BANNER
-  : 'ca-app-pub-3012411444875177/4594575809';
+  : Platform.select({
+      ios: 'ca-app-pub-3012411444875177/5657045530',
+      android: 'ca-app-pub-3012411444875177/4594575809',
+    })!;
 
 const WEB_APP_URI = 'https://pet-simulator-sigma.vercel.app';
 

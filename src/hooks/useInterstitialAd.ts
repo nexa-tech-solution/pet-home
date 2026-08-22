@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { Platform } from 'react-native';
 import {
   AdEventType,
   InterstitialAd,
@@ -10,7 +11,10 @@ import { adsReady } from '../services/ads';
 // interstitial test unit rather than passing `undefined` to createForAdRequest.
 const adUnitId = __DEV__
   ? TestIds.INTERSTITIAL_VIDEO ?? TestIds.INTERSTITIAL
-  : 'ca-app-pub-3012411444875177/8924997856';
+  : Platform.select({
+      ios: 'ca-app-pub-3012411444875177/6586983822',
+      android: 'ca-app-pub-3012411444875177/8924997856',
+    })!;
 
 /**
  * Keeps one interstitial preloaded and shows it on demand.
