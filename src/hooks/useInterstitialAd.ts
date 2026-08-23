@@ -83,7 +83,9 @@ export const useInterstitialAd = () => {
 
     if (!isLoadedRef.current) {
       if (__DEV__) {
-        console.log('[ads] show() skipped - nothing loaded yet, requesting one');
+        console.log(
+          '[ads] show() skipped - nothing loaded yet, requesting one',
+        );
       }
       ad.load();
       return false;
