@@ -9,6 +9,7 @@ import {
   TestIds,
 } from 'react-native-google-mobile-ads';
 import { useMediaPermissions } from '../../hooks/useMediaPermissions';
+import { useDailyReminder } from '../../hooks/useDailyReminder';
 import { useInterstitialAd } from '../../hooks/useInterstitialAd';
 import WebViewLoader from '../../components/WebViewLoader';
 
@@ -49,6 +50,7 @@ const HomeScreen = () => {
   const [progress, setProgress] = useState(0);
 
   useMediaPermissions();
+  useDailyReminder();
 
   useEffect(() => {
     const timeout = setTimeout(() => setIsLoading(false), LOAD_TIMEOUT_MS);
